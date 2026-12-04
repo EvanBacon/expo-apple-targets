@@ -100,9 +100,12 @@ async function applyXcodeChanges(
 
   const productName = props.productName;
 
-  let targetToUpdate: PBXNativeTarget | undefined =
-    targets.find((target) => target.props.productName === productName) ??
-    targets[0];
+  // Match an existing target by its own product name only. Falling back to
+  // the first target of the same type made a second target of that type
+  // (for example two content blockers) rewrite the first one.
+  let targetToUpdate: PBXNativeTarget | undefined = targets.find(
+    (target) => target.props.productName === productName,
+  );
 
   if (targetToUpdate) {
     warnOnce(
