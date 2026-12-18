@@ -23,6 +23,7 @@ import {
   productTypeForType,
 } from "./target";
 import { resolveEntitlementsForCodeSign } from "./entitlements";
+import { applySwiftPackages } from "./swift-packages";
 import { withXcodeProjectBeta } from "./with-bacons-xcode";
 import assert from "assert";
 
@@ -411,6 +412,9 @@ async function applyXcodeChanges(
   configureTargetWithPreview(targetToUpdate);
 
   targetToUpdate.ensureFrameworks(props.frameworks);
+  if (props.swiftPackages?.length) {
+    applySwiftPackages(project, targetToUpdate, props.swiftPackages, magicCwd);
+  }
   targetToUpdate.getSourcesBuildPhase();
   targetToUpdate.getResourcesBuildPhase();
 
