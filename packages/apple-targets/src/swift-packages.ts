@@ -11,11 +11,30 @@ import path from "path";
 
 import type { SwiftPackage } from "./config";
 
-function getPackageIdentity(url: string) {
+/** The name Swift Package Manager tells packages apart by: the last path component, lowercased. */
+function getPackageIdentity(location: string) {
+  const trimmed = location.replace(/\/+$/, "");
+  return trimmed
+    .slice(trimmed.lastIndexOf("/") + 1)
+    .replace(/\.git$/i, "")
+    .toLowerCase();
+}
+
+function getRepositoryKey(url: string) {
   return url
     .toLowerCase()
     .replace(/\/+$/, "")
     .replace(/\.git$/, "");
+}
+
+function getReferenceLocation(reference: unknown) {
+  if (XCRemoteSwiftPackageReference.is(reference)) {
+    return reference.props.repositoryURL;
+  }
+  if (XCLocalSwiftPackageReference.is(reference)) {
+    return reference.props.relativePath;
+  }
+  return undefined;
 }
 
 export function getSwiftPackageRequirement(
@@ -45,6 +64,40 @@ function ensurePackageReference(
   targetDirectory: string,
 ): XCLocalSwiftPackageReference | XCRemoteSwiftPackageReference {
   const references = (project.rootObject.props.packageReferences ??= []);
+  const projectRoot = project.getProjectRoot();
+  const location = swiftPackage.url ?? swiftPackage.path!;
+  const identity = getPackageIdentity(location);
+  const packagePath = swiftPackage.path
+    ? path.resolve(targetDirectory, swiftPackage.path)
+    : undefined;
+
+  const existing = references.find((reference) => {
+    const referenceLocation = getReferenceLocation(reference);
+    return (
+      referenceLocation !== undefined &&
+      getPackageIdentity(referenceLocation) === identity
+    );
+  }) as
+    | XCLocalSwiftPackageReference
+    | XCRemoteSwiftPackageReference
+    | undefined;
+
+  if (existing) {
+    const isSamePackage = swiftPackage.url
+      ? XCRemoteSwiftPackageReference.is(existing) &&
+        !!existing.props.repositoryURL &&
+        getRepositoryKey(existing.props.repositoryURL) ===
+          getRepositoryKey(swiftPackage.url)
+      : XCLocalSwiftPackageReference.is(existing) &&
+        path.resolve(projectRoot, existing.props.relativePath) === packagePath;
+    if (!isSamePackage) {
+      throw new Error(
+        `[bacons/apple-targets] Swift package "${location}" has the identity "${identity}", the same as "${getReferenceLocation(
+          existing,
+        )}" in the Xcode project. Xcode cannot resolve two packages with one identity.`,
+      );
+    }
+  }
 
   if (swiftPackage.url) {
     if (!swiftPackage.version) {
@@ -53,15 +106,9 @@ function ensurePackageReference(
       );
     }
     const requirement = getSwiftPackageRequirement(swiftPackage.version);
-    const existing = references.find(
-      (reference): reference is XCRemoteSwiftPackageReference =>
-        XCRemoteSwiftPackageReference.is(reference) &&
-        !!reference.props.repositoryURL &&
-        getPackageIdentity(reference.props.repositoryURL) ===
-          getPackageIdentity(swiftPackage.url!),
-    );
     if (existing) {
-      existing.props.requirement = requirement;
+      (existing as XCRemoteSwiftPackageReference).props.requirement =
+        requirement;
       return existing;
     }
     const reference = XCRemoteSwiftPackageReference.create(project, {
@@ -72,19 +119,12 @@ function ensurePackageReference(
     return reference;
   }
 
-  const projectRoot = project.getProjectRoot();
-  const packagePath = path.resolve(targetDirectory, swiftPackage.path!);
-  const existing = references.find(
-    (reference): reference is XCLocalSwiftPackageReference =>
-      XCLocalSwiftPackageReference.is(reference) &&
-      path.resolve(projectRoot, reference.props.relativePath) === packagePath,
-  );
   if (existing) {
     return existing;
   }
   const reference = XCLocalSwiftPackageReference.create(project, {
     relativePath: path
-      .relative(projectRoot, packagePath)
+      .relative(projectRoot, packagePath!)
       .split(path.sep)
       .join("/"),
   });
@@ -109,7 +149,10 @@ export function applySwiftPackages(
     }
     if (
       !Array.isArray(swiftPackage.products) ||
-      !swiftPackage.products.length
+      !swiftPackage.products.length ||
+      !swiftPackage.products.every(
+        (product) => typeof product === "string" && !!product,
+      )
     ) {
       throw new Error(
         `[bacons/apple-targets] Swift package "${

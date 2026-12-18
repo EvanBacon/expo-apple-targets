@@ -253,7 +253,7 @@ module.exports = {
 };
 ```
 
-Each package is added to the Xcode project once and reused by every target that lists it, and the products are added to the target's Frameworks build phase. Running prebuild again does not duplicate them. Package references added by other tools are kept, but a remote package already in the project under the same URL is reused and its version requirement is set from `version`.
+Each package is added to the Xcode project once and reused by every target that lists it, and the products are added to the target's Frameworks build phase. Running prebuild again does not duplicate them. Package references added by other tools are kept, but a package already in the project at the same path or URL is reused, and a remote one gets its version requirement from `version`. Xcode tells packages apart by the last component of their path or URL, so prebuild fails when the project already has a different package with that name.
 
 ## `_shared`
 

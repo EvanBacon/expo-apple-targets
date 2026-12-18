@@ -243,6 +243,52 @@ describe(applySwiftPackages, () => {
     });
   });
 
+  it("throws when another package in the project has the same identity", () => {
+    const { project, target } = createProject();
+    project.rootObject.props.packageReferences = [
+      XCRemoteSwiftPackageReference.create(project, {
+        repositoryURL: "https://github.com/someone/Shared.git",
+        requirement: { kind: "exactVersion", version: "1.0.0" },
+      }),
+    ];
+
+    expect(() =>
+      applySwiftPackages(
+        project,
+        target,
+        [{ path: "../../packages/Shared", products: ["Shared"] }],
+        TARGET_DIRECTORY,
+      ),
+    ).toThrow(/has the identity "shared"/);
+    expect(() =>
+      applySwiftPackages(
+        project,
+        target,
+        [
+          {
+            url: "git@github.com:other/shared.git",
+            version: "1.0.0",
+            products: ["Shared"],
+          },
+        ],
+        TARGET_DIRECTORY,
+      ),
+    ).toThrow(/has the identity "shared"/);
+  });
+
+  it("requires product names", () => {
+    const { project, target } = createProject();
+
+    expect(() =>
+      applySwiftPackages(
+        project,
+        target,
+        [{ path: "../../packages/Shared", products: [""] }],
+        TARGET_DIRECTORY,
+      ),
+    ).toThrow(/needs a list of products/);
+  });
+
   it("requires products", () => {
     const { project, target } = createProject();
 
