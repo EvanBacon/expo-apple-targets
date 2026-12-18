@@ -83,6 +83,14 @@ module.exports = {
     // Frameworks with or without the `.frameworks` extension, these will be added to the target.
     "SwiftUI",
   ],
+  // Swift packages to link to the target. See "Swift packages" below.
+  swiftPackages: [
+    {
+      url: "https://github.com/Alamofire/Alamofire",
+      version: "^5.10.0",
+      products: ["Alamofire"],
+    },
+  ],
   entitlements: {
     // Serialized entitlements. Useful for configuring with environment variables.
   },
@@ -220,6 +228,32 @@ end
 ```
 
 The name of the target must match the name of the target directory.
+
+## Swift packages
+
+Use `swiftPackages` to link Swift package products to a target. This works whether the app's own dependencies use CocoaPods or Swift Package Manager, and is the alternative to `pods.rb` when there is no Podfile.
+
+```js
+/** @type {import('@bacons/apple-targets/app.plugin').Config} */
+module.exports = {
+  type: "widget",
+  swiftPackages: [
+    // A remote package. `version` accepts `^1.2.3` (up to next major), `~1.2.3` (up to next minor), or `1.2.3` (exact).
+    {
+      url: "https://github.com/Alamofire/Alamofire",
+      version: "^5.10.0",
+      products: ["Alamofire"],
+    },
+    // A local package. The path is relative to the target directory, like other paths in this file.
+    {
+      path: "../../packages/WidgetKitShared",
+      products: ["WidgetKitShared"],
+    },
+  ],
+};
+```
+
+Each package is added to the Xcode project once and reused by every target that lists it, and the products are added to the target's Frameworks build phase. Running prebuild again does not duplicate them. Package references added by other tools are kept, but a remote package already in the project under the same URL is reused and its version requirement is set from `version`.
 
 ## `_shared`
 

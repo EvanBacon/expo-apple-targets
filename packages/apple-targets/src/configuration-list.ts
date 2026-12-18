@@ -4,6 +4,7 @@ import {
   XcodeProject,
 } from "@bacons/xcode";
 import { BuildSettings } from "@bacons/xcode/json";
+import type { SwiftPackage } from "./config";
 import { ExtensionType, getMainAppTarget } from "./target";
 
 export type XcodeSettings = {
@@ -23,6 +24,8 @@ export type XcodeSettings = {
   currentProjectVersion: number;
 
   frameworks: string[];
+
+  swiftPackages?: SwiftPackage[];
 
   type: ExtensionType;
 

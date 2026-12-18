@@ -83,6 +83,26 @@ export type Entitlements = Partial<{
   "com.apple.developer.associated-domains": string[];
 }>;
 
+export type SwiftPackage = {
+  /** Path to a local package directory, relative to the target directory. */
+  path?: string;
+
+  /** Git URL of a remote package. */
+  url?: string;
+
+  /**
+   * Version requirement for a remote package.
+   * `^1.2.3` is up to the next major version, `~1.2.3` up to the next minor version, and `1.2.3` is exact.
+   */
+  version?: string;
+
+  /**
+   * Products of the package to link to the target.
+   * @example ["Alamofire"]
+   */
+  products: string[];
+};
+
 export type Config = {
   /**
    * The type of extension to generate.
@@ -112,6 +132,12 @@ export type Config = {
    * @example ["UserNotifications", "Intents"]
    */
   frameworks?: string[];
+
+  /**
+   * Swift packages to link to the target, either local (`path`) or remote (`url` and `version`).
+   * @example [{ url: "https://github.com/Alamofire/Alamofire", version: "^5.10.0", products: ["Alamofire"] }]
+   */
+  swiftPackages?: SwiftPackage[];
 
   /** Deployment iOS version for the target. Defaults to `18.0` */
   deploymentTarget?: string;
